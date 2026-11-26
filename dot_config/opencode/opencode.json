@@ -15,6 +15,24 @@
     "buffer": 20000
   },
   "providers": {
+    "mlx": {
+      "name": "Mac MLX",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://10.1.1.10:11234/v1"
+      },
+      "models": {
+        "ornith-1.5-122b-mlx-8bit": {
+          "modelID": "ornith-ai/Ornith-1.5-122B-MLX-8bit",
+          "name": "Ornith 1.5 122B MLX 8-bit (Mac MLX)"
+        },
+        "deepseek-v4.1": {
+          "modelID": "DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw",
+          "name": "DeepSeek V4.1 Flash (Mac MLX)",
+          "capabilities": { "tools": true }
+        }
+      }
+    },
     "myprovider": {
       "name": "mymymy",
       "package": "aisdk:@ai-sdk/openai-compatible",
