@@ -15,6 +15,28 @@
     "buffer": 20000
   },
   "providers": {
+    "omlx": {
+      "name": "oMLX",
+      "env": ["MY_CLI_PROXY_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://10.1.1.10:8000/v1"
+      },
+      "models": {
+        "ddalcu/DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw": {
+          "name": "DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw"
+        },
+        "Jundot/Qwen3.8-Flash-Next-oQ4e-mtp": {
+          "name": "Qwen3.8-Flash-Next-oQ4e-mtp"
+        },
+        "Jundot/Qwen3.8-Flash-Next-oQ4e-fp16-mtp": {
+          "name": "Qwen3.8-Flash-Next-oQ4e-fp16-mtp"
+        },
+        "orcarouter/Qwen3.8-Flash-Next-Uncensored-MLX": {
+          "name": "Qwen3.8-Flash-Next-Uncensored-MLX"
+        }
+      }
+    },
     "mlx": {
       "name": "Mac MLX",
       "package": "@opencode/ai/providers/openai-compatible",
@@ -22,6 +44,15 @@
         "baseURL": "http://10.1.1.10:11234/v1"
       },
       "models": {
+        "Qwen-Image-2.1-MLX-Serve-8bit": {
+          "name": "Qwen-Image-2.1-MLX-Serve-8bit",
+          "type": "image",
+          "capabilities": {
+            "input": ["text"],
+            "output": ["image"],
+            "tools": false
+          }
+        },
         "ornith-1.5-122b-mlx-8bit": {
           "modelID": "ornith-ai/Ornith-1.5-122B-MLX-8bit",
           "name": "Ornith 1.5 122B MLX 8-bit (Mac MLX)",
