@@ -24,12 +24,57 @@
       "models": {
         "ornith-1.5-122b-mlx-8bit": {
           "modelID": "ornith-ai/Ornith-1.5-122B-MLX-8bit",
-          "name": "Ornith 1.5 122B MLX 8-bit (Mac MLX)"
+          "name": "Ornith 1.5 122B MLX 8-bit (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
         },
         "deepseek-v4.1": {
-          "modelID": "DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw",
-          "name": "DeepSeek V4.1 Flash (Mac MLX)",
-          "capabilities": { "tools": true }
+          "modelID": "ddalcu/DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw",
+          "name": "DeepSeek V4.1 Flash iQ 3.0bpw (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "qwen3.8-flash-next": {
+          "modelID": "ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit",
+          "name": "Qwen3.8 Flash Next mixed 4/8-bit (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "deepseek-v4.1-oq4e-mtp": {
+          "modelID": "mlx-community/DeepSeek-V4.1-Flash-1017-oQ4e-mtp",
+          "name": "DeepSeek V4.1 Flash oQ4e MTP (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "qwen3.8-flash-next-oq4e-mtp": {
+          "modelID": "Jundot/Qwen3.8-Flash-Next-oQ4e-mtp",
+          "name": "Qwen3.8 Flash Next oQ4e MTP (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen3.8-flash-next-uncensored-4.7bpw": {
+          "modelID": "na0fu3y/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-iQ-MLX-4.7bpw",
+          "name": "Qwen3.8 Flash Next Uncensored iQ 4.7bpw (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen3.8-flash-next-oq4e-fp16-mtp": {
+          "modelID": "Jundot/Qwen3.8-Flash-Next-oQ4e-fp16-mtp",
+          "name": "Qwen3.8 Flash Next oQ4e FP16 MTP (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen3.8-flash-next-uncensored-orcarouter": {
+          "modelID": "orcarouter/Qwen3.8-Flash-Next-Uncensored-MLX",
+          "name": "Qwen3.8 Flash Next Uncensored orcarouter (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen3.8-flash-next-mtplx-speed": {
+          "modelID": "Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed",
+          "name": "Qwen3.8 Flash Next MTPLX Optimized Speed (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
         }
       }
     },
