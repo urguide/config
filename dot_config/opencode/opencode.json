@@ -45,15 +45,15 @@
         }
       }
     },
-    "mlx": {
-      "name": "Mac MLX",
+    "mlx-image": {
+      "name": "mlx-image",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://10.1.1.10:11235/v1"
       },
       "models": {
         "Qwen-Image-2.1-MLX-Serve-8bit": {
-          "modelID": "ddalcu/Qwen-Image-2.1-MLX-Serve-8bit",
+          "modelID": "Qwen-Image-2.1-MLX-Serve-8bit",
           "name": "Qwen-Image-2.1-MLX-Serve-8bit",
           "type": "image",
           "capabilities": {
@@ -61,7 +61,16 @@
             "output": ["image"],
             "tools": false
           }
-        },
+        }
+      }
+    },
+    "mlx": {
+      "name": "mlx",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://10.1.1.10:11234/v1"
+      },
+      "models": {
         "deepseek-v4.1": {
           "modelID": "ddalcu/DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw",
           "name": "DeepSeek V4.1 Flash iQ 3.0bpw (Mac MLX)",
