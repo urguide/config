@@ -34,6 +34,11 @@
         },
         "orcarouter/Qwen3.8-Flash-Next-Uncensored-MLX": {
           "name": "Qwen3.8-Flash-Next-Uncensored-MLX"
+        },
+        "Qwen3.8-Flash-Next-Uncensored-oQ5e-mtp": {
+          "name": "Qwen3.8 Flash Next Uncensored oQ5e MTP (oMLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144 }
         }
       }
     },
@@ -41,14 +46,14 @@
       "name": "Mac MLX",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "http://10.1.1.10:11234/v1"
+        "baseURL": "http://10.1.1.10:11235/v1"
       },
       "models": {
         "Qwen-Image-2.1-MLX-Serve-8bit": {
           "name": "Qwen-Image-2.1-MLX-Serve-8bit",
           "type": "image",
           "capabilities": {
-            "input": ["text"],
+            "input": ["text", "image"],
             "output": ["image"],
             "tools": false
           }
@@ -80,6 +85,12 @@
         "qwen3.8-flash-next-oq4e-mtp": {
           "modelID": "Jundot/Qwen3.8-Flash-Next-oQ4e-mtp",
           "name": "Qwen3.8 Flash Next oQ4e MTP (Mac MLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen3.8-flash-next-uncensored-oq5e-mtp": {
+          "modelID": "mlx-community/Qwen3.8-Flash-Next-Uncensored-oQ5e-mtp",
+          "name": "Qwen3.8 Flash Next Uncensored oQ5e MTP (Mac MLX)",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
           "limit": { "context": 262144, "output": 65536 }
         },
