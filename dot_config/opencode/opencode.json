@@ -38,6 +38,12 @@
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
           "limit": { "context": 262144 }
         },
+        "orcarouter/Qwen3.8-Flash-Next-Uncensored-MLX/8-bit": {
+          "modelID": "8-bit",
+          "name": "Qwen3.8 Flash Next Uncensored 8-bit (oMLX)",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 262144 }
+        },
         "ddalcu/Qwen-Image-2.1-MLX-Serve-8bit": {
           "name": "Qwen-Image-2.1-MLX-Serve-8bit",
           "type": "image",
