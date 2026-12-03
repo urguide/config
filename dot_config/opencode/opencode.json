@@ -23,6 +23,9 @@
         "baseURL": "http://10.1.1.10:8000/v1"
       },
       "models": {
+        "Hy4-flash-MLX-8bit-MTP": {
+          "name": "Hy4-flash-MLX-8bit-MTP"
+        },
         "ddalcu/DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw": {
           "name": "DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw"
         },
