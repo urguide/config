@@ -42,15 +42,6 @@ nnoremap <Tab>   :bnext<CR>  " 切換到開啟的下一個檔案
 nnoremap <S-Tab> :bprev<CR>  " 切換到開啟的上一個檔案
 set hidden     "這樣有東西未儲存時, 才可以在不同buffer之間切換
 
-
-" === Plug ===
-call plug#begin('~/.vim/plugged')
-
-Plug 'preservim/nerdtree'
-Plug 'sheerun/vim-polyglot'
-Plug 'ap/vim-buftabline'
-
-call plug#end()
 " === NERDTree ===
 "autocmd VimEnter * NERDTree | wincmd p
 autocmd BufEnter * if winnr('$') == 1 && exists("b:NERDTree") && b:NERDTree.isTabTree() | quit | endif
