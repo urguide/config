@@ -1,63 +1,120 @@
-#
-# ~/.bashrc
-#
+# ~/.bashrc 是主檔，~/.zshrc 以相對符號連結指向它。
+case $- in *i*) ;; *) return 0 ;; esac
+if [[ -n ${ZSH_VERSION-} ]]; then
+    _rc_shell=zsh
+elif [[ -n ${BASH_VERSION-} ]]; then
+    _rc_shell=bash
+else
+    return 0
+fi
+_rc_os=$(uname -s)
 
-# If not running interactively, don't do anything
-[[ $- != *i* ]] && return
-
-# ============================================
-# 1. ble.sh 載入(必須在最開頭,但先不 attach)
-# ============================================
-if [[ $- == *i* ]]; then
-    if [[ -f "$HOME/.local/share/blesh/ble.sh" ]]; then
-        source "$HOME/.local/share/blesh/ble.sh" --noattach --rcfile "$HOME/.blerc"
-    elif [[ -f /usr/share/blesh/ble.sh ]]; then
-        source /usr/share/blesh/ble.sh --noattach --rcfile "$HOME/.blerc"
+# 讓登入與非登入 shell 都能找到 Homebrew（包含 Intel Mac 與 Linuxbrew）。
+if [[ -z ${HOMEBREW_PREFIX:-} ]] || ! command -v brew >/dev/null 2>&1; then
+    _rc_brew=$(command -v brew 2>/dev/null)
+    if [[ ! -x $_rc_brew ]]; then
+        case $_rc_os in
+            Darwin) _rc_prefixes=(/opt/homebrew /usr/local) ;;
+            Linux)  _rc_prefixes=(/home/linuxbrew/.linuxbrew "$HOME/.linuxbrew") ;;
+            *)      _rc_prefixes=() ;;
+        esac
+        for _rc_dir in "${_rc_prefixes[@]}"; do
+            [[ -x $_rc_dir/bin/brew ]] && { _rc_brew=$_rc_dir/bin/brew; break; }
+        done
+    fi
+    if [[ -x $_rc_brew ]]; then
+        eval "$("$_rc_brew" shellenv "$_rc_shell")"
     fi
 fi
-# If not running interactively, don't do anything
-[[ $- != *i* ]] && return
 
+# ble.sh 只交給互動式 Bash；Atuin、Starship 和本機設定都完成後再 attach。
+if [[ $_rc_shell == bash && -z ${BLE_VERSION-} && -z ${_rc_hooks_ready-} ]]; then
+    for _rc_ble in "${XDG_DATA_HOME:-$HOME/.local/share}/blesh/ble.sh" \
+            "$HOME/.local/share/blesh/ble.sh" "${HOMEBREW_PREFIX:-/usr/local}/share/blesh/ble.sh" \
+            /usr/local/share/blesh/ble.sh /usr/share/blesh/ble.sh; do
+        [[ -r $_rc_ble ]] || continue
+        if [[ -r $HOME/.blerc ]]; then
+            . "$_rc_ble" --noattach --rcfile "$HOME/.blerc"
+        else
+            . "$_rc_ble" --noattach
+        fi
+        break
+    done
+fi
 
-# The next line updates PATH for the Google Cloud SDK.
-if [ -f '/opt/google-cloud-sdk/path.bash.inc' ]; then . '/opt/google-cloud-sdk/path.bash.inc'; fi
-if [ -f $HOME/opt/google-cloud-sdk/path.bash.inc ]; then . $HOME/opt/google-cloud-sdk/path.bash.inc; fi
+_rc_prepend_path() {
+    [[ -d $1 && :$PATH: != *":$1:"* ]] && export PATH="$1${PATH:+:$PATH}"
+    return 0
+}
 
-# The next line enables shell command completion for gcloud.
-if [ -f '/opt/google-cloud-sdk/completion.bash.inc' ]; then . '/opt/google-cloud-sdk/completion.bash.inc'; fi
-if [ -f $HOME/opt/google-cloud-sdk/completion.bash.inc ]; then . $HOME/opt/google-cloud-sdk/completion.bash.inc; fi
+[[ -r $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
+# SDK 路徑與補全取自同一套安裝。
+for _rc_sdk in "$HOME/opt/google-cloud-sdk" "$HOME/google-cloud-sdk" \
+        "${HOMEBREW_PREFIX:-/usr/local}/share/google-cloud-sdk" /opt/google-cloud-sdk \
+        /usr/local/google-cloud-sdk /usr/share/google-cloud-sdk /usr/lib/google-cloud-sdk; do
+    [[ -d $_rc_sdk/bin ]] || continue
+    _rc_prepend_path "$_rc_sdk/bin"
+    break
+done
+if [[ -n ${HOMEBREW_PREFIX:-} ]]; then
+    _rc_prepend_path "$HOMEBREW_PREFIX/opt/python@3/libexec/bin"
+    for _rc_formula in coreutils findutils gnu-sed grep gnu-tar; do
+        _rc_prepend_path "$HOMEBREW_PREFIX/opt/$_rc_formula/libexec/gnubin"
+    done
+fi
+_rc_prepend_path "$HOME/.omlx/bin"
+_rc_prepend_path "$HOME/.local/bin"
+if [[ -d $HOME/.lmstudio/bin && :$PATH: != *":$HOME/.lmstudio/bin:"* ]]; then
+    export PATH="${PATH:+$PATH:}$HOME/.lmstudio/bin"
+fi
 
-source $HOME/.config/mykey.env
+if [[ -z ${CLOUDSDK_PYTHON:-} ]]; then
+    if command -v python >/dev/null 2>&1; then
+        export CLOUDSDK_PYTHON=python
+    elif command -v python3 >/dev/null 2>&1; then
+        export CLOUDSDK_PYTHON=python3
+    fi
+fi
+export CLOUDSDK_PYTHON_SITEPACKAGES=1
+export USE_GKE_GCLOUD_AUTH_PLUGIN=True
+export EDITOR=vim VISUAL=vim
+PODMAN_USERNS=auto
 
+[[ -r $HOME/.config/mykey.env ]] && . "$HOME/.config/mykey.env"
+if [[ -r $HOME/.config/broot/launcher/$_rc_shell/br ]]; then
+    . "$HOME/.config/broot/launcher/$_rc_shell/br"
+elif [[ -r $HOME/.config/broot/launcher/bash/br ]]; then
+    # broot 也會給 Zsh 安裝相容的 bash/br。
+    . "$HOME/.config/broot/launcher/bash/br"
+fi
 
+# 剪貼簿依圖形工作階段選擇，Linux 同時裝有 Wayland 與 X11 工具時也適用。
+if [[ $_rc_os == Darwin ]]; then
+    alias c='pbcopy' pa='pbpaste'
+elif command -v wl-copy >/dev/null 2>&1 && [[ -n ${WAYLAND_DISPLAY:-} || -z ${DISPLAY:-} ]]; then
+    alias c='wl-copy -n --type text/plain' pa='wl-paste -n'
+elif command -v xclip >/dev/null 2>&1; then
+    alias c='xclip -selection clipboard -in' pa='xclip -selection clipboard -out'
+elif command -v xsel >/dev/null 2>&1; then
+    alias c='xsel --clipboard --input' pa='xsel --clipboard --output'
+fi
 
-#alias chrome='nohup google-chrome-stable 2>&1 > /dev/null &'
-alias vi='vim'
-alias mc='. /usr/lib/mc/mc-wrapper.sh -d'
-#alias t='myTitle=$myTitle tmux a -t $(tmux ls | awk -F: '{print $1}'| head -n 1) || tmux'
-#alias t='myTitle=$myTitle tmux'
-#tmux改用function
-#alias t='tmux ls && tmux new-session -d && tmux new-window && tmux new-window && tmux new-window && tmux new-window && tmux select-window -t 1 && tmux a || tmux a || tmux'
+command -v vim >/dev/null 2>&1 && alias vi='vim'
 alias tk='tmux kill-server'
-alias s='tmux setenv myTitle "$myTitle";tmux setenv myContext "$myContext";tmux splitw -h'
+alias s='tmux setenv myTitle "$myTitle"; tmux setenv myContext "$myContext"; tmux splitw -h'
 alias tp='telepresence'
-alias tpc='telepresence quit -s;telepresence --context $myContext connect'
+alias tpc='telepresence quit -s; telepresence --context "$myContext" connect'
 alias tpq='telepresence quit -s'
 alias v='vifm .'
 alias x='xplr'
 alias b='broot'
-alias c='wl-copy -n --type text/plain'
-alias pa='wl-paste -n'
 alias p='podman'
+alias pstop='podman stop -t 1'
+command -v podman >/dev/null 2>&1 && alias docker='podman'
 alias q='qalc'
 alias r='reset'
-alias d2='dirs -v && read index && let "index=$index+0" && cd ~"$index" && let "index=$index+1" && popd -q +"$index"'
-alias cat='bat -p --theme ansi'  ##有些distro是用batcat  順便設定theme
-alias pstop='podman stop -t 1'
-alias docker='podman'  # --cgroup-manager=cgroupfs --events-backend=file
 alias td='sudo tailscale down'
-alias mi='mirrord exec --context $myContext --'
-##mac用'. /opt/homebrew/Cellar/midnight-commander/*/libexec/mc/mc-wrapper.sh -u -d'  加上-u可以加速開啟速度-u, -d不使用mouse模式, --nosubshell  不支援使用次殼層 (subshell)
+alias mi='mirrord exec --context "$myContext" --'
 alias gst='git status'
 alias gs='git switch'
 alias gp='git push'
@@ -67,18 +124,13 @@ alias glog='git log -p'
 alias vd='vimdiff'
 alias kns='kubectl config set-context --current --namespace '
 alias rz='find . -name "*:Zone.Identifier" -delete'
-#alias y='paru -Syu'
 alias yy='yazi'
-alias mc='CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir $HOME/git/ai/infra-team --model opus'
-alias mca='CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir $HOME/git/ai/infra-team --permission-mode auto --model opus'
+alias mc='CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "$HOME/git/ai/infra-team" --model opus'
+alias mca='CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "$HOME/git/ai/infra-team" --permission-mode auto --model opus'
 alias cc='cclimits --claude --codex --oneline'
 alias ccc='cclimits --claude --oneline'
 alias cco='cclimits --codex --oneline'
 alias ccg='cclimits --antigravity --oneline'
-alias ls='eza --icons --group-directories-first'
-alias ll='eza -l --icons --group-directories-first --git'
-alias la='eza -la --icons --group-directories-first --git'
-alias lt='eza --tree --icons --level=2'
 alias ci='chezmoi'
 alias cid='chezmoi diff'
 alias cir='chezmoi re-add'
@@ -95,408 +147,342 @@ alias cepull='ce git -- pull'
 alias o='opencode'
 alias oc='opencode --continue'
 alias cpa='cli-proxy-api'
-alias cpar='systemctl --user restart cli-proxy-api'
-alias cpau='/home/tom/work-yile/cp_to_usr_bin.sh cpa'
-alias aoff='pactl set-card-profile alsa_card.usb-DENAFRIPS_DENAFRIPS_USB_HiRes_Audio-00 off'
-alias aon='pactl set-card-profile alsa_card.usb-DENAFRIPS_DENAFRIPS_USB_HiRes_Audio-00 output:analog-stereo'
+alias cpau='"$HOME/work-yile/cp_to_usr_bin.sh" cpa'
 
-#alias it='tmux set -p @myTitle "  IT  " && sudo -H \
-#       --chdir=/home/it \
-#       --preserve-env=DISPLAY,WAYLAND_DISPLAY,PULSE_SERVER \
-#       -u it \
-#       $SHELL'
-
-# alias vp='tmux set -p @myTitle "  VP  " && sudo su - vp'
-
-export EDITOR="vim"
-export VISUAL="vim"
-
-it() {
-  local pane="${TMUX_PANE:-}"
-  local old_title had_title=0 status=0
-
-  if [[ -z $pane ]]; then
-    echo "請在 tmux 中執行 it" >&2
-    return 1
-  fi
-
-  # 記住原本的 pane 設定，區分「未設定」與「空字串」。
-  if old_title=$(tmux show-option -pv -t "$pane" @myTitle 2>/dev/null); then
-    had_title=1
-  fi
-
-  tmux set-option -p -t "$pane" @myTitle "  IT  " || return
-
-  sudo -H \
-    --preserve-env=DISPLAY,WAYLAND_DISPLAY,PULSE_SERVER \
-    -u it \
-    sh -c 'cd "$HOME" && exec "$SHELL"' || status=$?
-
-  # 離開 it 後，還原原值或移除暫時設定。
-  if (( had_title )); then
-    tmux set-option -p -t "$pane" @myTitle "$old_title"
-  else
-    tmux set-option -pu -t "$pane" @myTitle
-  fi
-
-  return "$status"
-}
-
-
-vp() {
-  local pane="${TMUX_PANE:-}"
-  local old_title had_title=0 status=0
-
-  if [[ -z $pane ]]; then
-    echo "請在 tmux 中執行 it" >&2
-    return 1
-  fi
-
-  # 記住原本的 pane 設定，區分「未設定」與「空字串」。
-  if old_title=$(tmux show-option -pv -t "$pane" @myTitle 2>/dev/null); then
-    had_title=1
-  fi
-
-  tmux set-option -p -t "$pane" @myTitle "  VP  " || return
-
-  sudo -H \
-    --preserve-env=DISPLAY,WAYLAND_DISPLAY,PULSE_SERVER \
-    -u vp \
-    sh -c 'cd "$HOME" && exec "$SHELL"' || status=$?
-
-  # 離開 it 後，還原原值或移除暫時設定。
-  if (( had_title )); then
-    tmux set-option -p -t "$pane" @myTitle "$old_title"
-  else
-    tmux set-option -pu -t "$pane" @myTitle
-  fi
-
-  return "$status"
-}
-
-PODMAN_USERNS=auto    ####讓podman自動用不同的user id跑container
-
-#  實作 extract 功能 (直接貼上，不需要外掛)
-extract() {
-    if [ -f $1 ] ; then
-        case $1 in
-            *.tar.bz2)   tar xjf $1     ;;
-            *.tar.gz)    tar xzf $1     ;;
-            *.bz2)       bunzip2 $1     ;;
-            *.rar)       unrar x $1     ;;
-            *.gz)        gunzip $1      ;;
-            *.tar)       tar xf $1      ;;
-            *.tbz2)      tar xjf $1     ;;
-            *.tgz)       tar xzf $1     ;;
-            *.zip)       unzip $1       ;;
-            *.Z)         uncompress $1  ;;
-            *.7z)        7z x $1        ;;
-            *)           echo "'$1' cannot be extracted via extract()" ;;
-        esac
-    else
-        echo "'$1' is not a valid file"
+if [[ $_rc_os == Linux ]]; then
+    alias cpar='systemctl --user restart cli-proxy-api'
+    alias aoff='pactl set-card-profile alsa_card.usb-DENAFRIPS_DENAFRIPS_USB_HiRes_Audio-00 off'
+    alias aon='pactl set-card-profile alsa_card.usb-DENAFRIPS_DENAFRIPS_USB_HiRes_Audio-00 output:analog-stereo'
+    if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} && -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/bus ]]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR:-/run/user/$UID}/bus"
     fi
-}
+    export GTK_IM_MODULE=${GTK_IM_MODULE:-fcitx} XMODIFIERS=${XMODIFIERS:-@im=fcitx}
+fi
+hd() { hermes desktop "$@"; }
 
-a() { ## ##google切換帳號
-  gcloud config configurations activate ${1:-default}
-}
+if command -v eza >/dev/null 2>&1; then
+    alias ls='eza --icons --group-directories-first'
+    alias ll='eza -l --icons --group-directories-first --git'
+    alias la='eza -la --icons --group-directories-first --git'
+    alias lt='eza --tree --icons --level=2'
+else
+    alias ll='ls -l' la='ls -la'
+    command -v tree >/dev/null 2>&1 && alias lt='tree -L 2'
+fi
+if command -v bat >/dev/null 2>&1; then
+    _rc_bat=bat
+elif command -v batcat >/dev/null 2>&1; then
+    _rc_bat=batcat
+else
+    _rc_bat=
+fi
+if [[ -n $_rc_bat ]]; then
+    alias cat="$_rc_bat -p --theme ansi"
+    export FZF_CTRL_T_OPTS="--preview '$_rc_bat --color=always --style=numbers --line-range=:500 {} 2>/dev/null || cat {}'"
+else
+    export FZF_CTRL_T_OPTS="--preview 'head -n 500 {}'"
+fi
+if command -v eza >/dev/null 2>&1; then
+    export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always {} | head -50'"
+else
+    export FZF_ALT_C_OPTS="--preview 'ls -la {} | head -50'"
+fi
+for _rc_fd in fd fdfind; do
+    command -v "$_rc_fd" >/dev/null 2>&1 || continue
+    export FZF_DEFAULT_COMMAND="$_rc_fd --type f --hidden --follow --exclude .git"
+    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+    export FZF_ALT_C_COMMAND="$_rc_fd --type d --hidden --follow --exclude .git"
+    break
+done
+export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border --bind=J:down,K:up'
 
-weather() {
-curl https://wttr.in/$1
-}
-
-pw() {
-    local length=${1:-20}
-    local mode=${2:-}                 # 第二參數給 nosym(或 n)就不放符號
-
-    local sympool='_!@#$%^&*()+=-'    # - 放最後 → 才是字面減號
-    local upper lower digit symbol guaranteed pool others password
-
-    upper=$(tr -dc 'A-Z' < /dev/urandom | head -c1)
-    lower=$(tr -dc 'a-z' < /dev/urandom | head -c1)
-    digit=$(tr -dc '0-9' < /dev/urandom | head -c1)
-
-    if [[ $mode == n* ]]; then
-        pool='A-Za-z0-9'
-        guaranteed="$upper$lower$digit"
-    else
-        symbol=$(tr -dc "$sympool" < /dev/urandom | head -c1)
-        pool="A-Za-z0-9$sympool"
-        guaranteed="$upper$lower$digit$symbol"
-    fi
-
-    # 防呆:length 不能小於必選字元數,否則 head -c 變負數會 hang 住
-    if (( length < ${#guaranteed} )); then
-        echo "length 至少要 ${#guaranteed}" >&2
+_tmux_user() {
+    local account=$1 new_title=$2 pane=${TMUX_PANE:-}
+    local old_title had_title=0 exit_code=0
+    if [[ -z $pane ]]; then
+        printf '請在 tmux 中執行 %s\n' "$account" >&2
         return 1
     fi
-
-    others=$(tr -dc "$pool" < /dev/urandom | head -c $((length - ${#guaranteed})))
-    password=$(printf '%s' "$guaranteed$others" \
-        | fold -w1 | shuf --random-source=/dev/urandom | tr -d '\n')
-    echo "$password" | tee /dev/tty | wl-copy -n --type text/plain
+    if old_title=$(tmux show-option -pv -t "$pane" @myTitle 2>/dev/null); then
+        had_title=1
+    fi
+    tmux set-option -p -t "$pane" @myTitle "$new_title" || return
+    sudo -H --preserve-env=DISPLAY,WAYLAND_DISPLAY,PULSE_SERVER -u "$account" \
+        sh -c 'cd "$HOME" && exec "$SHELL"' || exit_code=$?
+    if (( had_title )); then
+        tmux set-option -p -t "$pane" @myTitle "$old_title"
+    else
+        tmux set-option -pu -t "$pane" @myTitle
+    fi
+    return "$exit_code"
 }
+it() { _tmux_user it '  IT  '; }
+vp() { _tmux_user vp '  VP  '; }
 
 t() {
-    local _myWS="/home/tom/work-yile"
-
-    if [ $# -eq 0 ]; then
-        if ! tmux ls > /dev/null 2>&1; then
-            tmux new-session -c "$_myWS" -d
-            for ttt in {1..7}; do
-                tmux new-window -c "$_myWS"
-            done
-            tmux select-window -t 1
-        fi
-        tmux a -t "$(tmux ls | awk -F: '{print $1}' | head -n 1)"
-    else
-        tmux "$@"
+    local workspace="$HOME/work-yile" window
+    if (( $# )); then tmux "$@"; return; fi
+    [[ -d $workspace ]] || workspace=$HOME
+    if ! tmux ls >/dev/null 2>&1; then
+        tmux new-session -c "$workspace" -d || return
+        for window in 1 2 3 4 5 6 7; do tmux new-window -c "$workspace"; done
+        tmux select-window -t 1
     fi
+    tmux attach -t "$(tmux ls | awk -F: 'NR==1 {print $1; exit}')"
 }
-
-mpvl() {
-mpv --shuffle --volume=80 --geometry=600 --playlist=${1:-$HOME/pl.txt}
-}
-
-k () {
-        . k $@
-}
-
-kt() {
-echo "$myContext"
-kubetail $@ -k pod -t "$myContext"
-}
-kta() {
-echo "$myContext"
-kubetail -k pod -t "$myContext" -s 5m $@ | grep --color=always -i -E 'error|excep'
-}
-
-st() {
-echo "$myContext"
-sleep 1
-[ -z $myContext ] && echo "Need k8s Context" && return
-stern -s 5m --tail 1000 --context $myContext --max-log-requests 999 --only-log-lines -H error -H excep --timestamps=short --exclude-container istio-proxy --exclude-container istio-init $@
-}
-sta() {
-stern . -s 5m --tail 300 --context $myContext --max-log-requests 999 --only-log-lines  -H error -H excep --timestamps=short -i error -i excep $@
-}
-
-## zookeeper gui
-zoo() {
-podman run --rm \
-  -d \
-  -p 9000:9000 \
-  -v /etc/resolv.conf:/etc/resolv.conf \
-  -e HTTP_PORT=9000 \
-  --name zoonavigator \
-  elkozmon/zoonavigator:latest
-sleep 3
-google-chrome-stable http://127.0.0.1:9000
-}
-
-##快速切換最近使用的資料夾
-d() {
-if [[ -n $1 ]]
-then
-  dirs -v
-  read choice
-  dirs -v | grep -w $choice | awk '{print $2}' | sed 's#^~/#'$HOME'/#g' >> $HOME/work-yile/txt_tmp/dirs_list.txt
-
-else
-  dArray=( $(dirs -v | awk '{print $2}' | sed 's#^~/#'$HOME'/#g' ) )
-  while IFS= read -r line; do
-    dArray+=("$line")
-    #echo "[$count] $line"
-    #count=$((count + 1))
-  done <<<$(cat $HOME/work-yile/txt_tmp/dirs_list.txt)
-
-  dArray=( $(echo "${dArray[@]}" | tr ' ' '\n' | sort -u ) )
-  
-  count=1
-  for line in ${dArray[@]}
-  do
-    echo "[$count] $line"
-    count=$((count + 1))
-  done
-
-  read dir_choice
-  cd ${dArray[$dir_choice]}
-fi
-}
-
-##提醒時鐘  ding 10m 提醒文字
-##或是用精準時間  ding 14:08 提醒文字
-ding() {
-    local input=$1
-    local msg=${2:-"時間到！"} # 如果沒給第二個參數，預設顯示「時間到！」
-    local sound="/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
-
-    # 定義執行動作：發通知 + 播聲音
-    local action="notify-send '鬧鐘' '$msg' -u critical -t 0 -i alarm && paplay $sound"
-
-    # 判斷格式
-    if [[ $input =~ ^[0-9]+[smh]$ ]]; then
-        # 格式如 5m, 10s, 1h -> 使用 sleep
-        echo "已設定倒數計時：$input 後提醒您"
-        (sleep $input && eval "$action") &
-    elif [[ $input =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
-        # 格式如 14:00 -> 使用 at
-        echo "$action" | at $input
-        echo "已設定定時鬧鐘：將在 $input 提醒您"
-    else
-        echo "格式錯誤！請使用 5m (倒數) 或 14:00 (定時)"
-        echo "範例：ding 5m '泡麵好了' 或 ding 15:30 '開會'"
-    fi
-}
-
-
-
-##curl response time
-ct() {
-    while true;do printf "%.3fms\n" $(( $(curl -o /dev/null -s -w '%{time_total}' $1) * 1000 ));sleep 1;done
-}
-
-ct2() {
-URL="$1"
-[ "$2" != "" ] && RESOLVE="--resolve $2"
-
-while true; do
-curl -o /dev/null -s -w \
-"DNS Resolve: %{time_namelookup}\n\
-Client -> Server(TCP Established): %{time_connect}\n\
-SSL Handshake Done: %{time_appconnect}\n\
-Redirect Time: %{time_redirect}\n\
-Wait: %{time_pretransfer}\n\
-Server Respon(TTFB): %{time_starttransfer}\n\
-Total time: %{time_total}\n
-Speed: %{speed_download}\n" \
-$RESOLVE "${URL}"
-echo "========================"
-sleep 1
-done
-}
-
-ct3() {
-URL="$1"
-curl -s -o /dev/null -w "DNS 解析: %{time_namelookup}s\n建立連線: %{time_connect}s\nTLS 握手: %{time_appconnect}s\n開始傳輸: %{time_starttransfer}s\n--- \n總時間: %{time_total}s\n" $URL
-
-}
-
-
-##安裝pyenv之後, 就吃預設的python版本
-export CLOUDSDK_PYTHON="python"  ##查看目前gcloud用哪個python, gcloud info --format="value(basic.python_location)"
-##這是google要安裝的numpy之後, 要這參數
-export CLOUDSDK_PYTHON_SITEPACKAGES=1
-##kubectl 1.26之後, 第三方登入已經被移除, 要用第三方登入, gke-gcloud-auth-plugin, 不要安裝gcloud sdk的kubectl, 自己額外用brew install kubectl
-export USE_GKE_GCLOUD_AUTH_PLUGIN=True
-
-
-export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border"
-export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:500 {} 2>/dev/null || cat {}'"
-export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always {} | head -50'"
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
-
-## FZF
-## shift+j/k可以上下
-export FZF_DEFAULT_OPTS="
-  --height 40%
-  --layout=reverse
-  --border
-  --bind=J:down,K:up
-"
-
-
-##bash調校
-## bash歷史指令紀錄
-export HISTSIZE=10000
-export HISTFILESIZE=50000
-# 忽略重複指令和開頭是空白的指令
-export HISTCONTROL=ignoreboth
-# 每筆指令加上時間戳(`history` 顯示時會看到)  不要加, 靠atuin就好
-# export HISTTIMEFORMAT='%F %T '
-
-# 清掉 /etc/bash.bashrc 注入的 title 指令，換成自己的
-unset PROMPT_COMMAND
-set_terminal_title() {
-    if [ -n "$myTitle" ]; then
-        echo -ne "\033]0;[${myTitle}]\a"
-    else
-        echo -ne "\033]0;${PWD##*/}\a"
-    fi
-}
-PROMPT_COMMAND=set_terminal_title
-PROMPT_COMMAND='printf "\033]2;%s\033\\" "${myTitle:-$(basename "$PWD")}"'
-
 title() {
-    tmux set -p @myTitle "$1"
+    [[ -n ${TMUX:-} ]] && tmux set -p @myTitle "$1"
     export myTitle="$1"
 }
-
-
-# --- zoxide: z 跳目錄 / zi 互動式選 ---
-#eval "$(zoxide init bash --no-cmd)"
-eval "$(zoxide init bash)"
-
-# --- fzf: Ctrl+R 歷史 / Ctrl+T 檔案 / Alt+C 目錄 ---
-[ -f /usr/share/fzf/key-bindings.bash ] && source /usr/share/fzf/key-bindings.bash
-[ -f /usr/share/fzf/completion.bash ] && source /usr/share/fzf/completion.bash
-
-
-##最後靠atuin整合
-eval "$(atuin init bash --disable-up-arrow)"   ##也要放在ble中間
-
-##starship
-eval "$(starship init bash)"
-
-# 同一台主機、同一帳號的 Bash 共用 ssh-agent
-export SSH_AUTH_SOCK="$HOME/.ssh/agent/agent.sock"
-unset SSH_AGENT_PID
-
-(
-    umask 077
-    mkdir -p "$HOME/.ssh/agent" || exit
-    chmod 700 "$HOME/.ssh/agent" || exit
-
-    # 避免多個 shell 同時啟動 agent
-    exec 9>"$HOME/.ssh/agent/agent.lock" || exit
-    flock -x 9 || exit
-
-    # 0：有金鑰；1：沒有金鑰；2：無法連線
-    agent_status=0
-    ssh-add -l >/dev/null 2>&1 || agent_status=$?
-
-    if (( agent_status > 1 )); then
-        # 清除失效的 socket，再用相同路徑啟動 agent
-        rm -f -- "$SSH_AUTH_SOCK" || exit
-        ssh-agent -a "$SSH_AUTH_SOCK" -s 9>&- >/dev/null
-    fi
-)
-
-##hermes 輸入中文 + 正常顯示
-export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
-export GTK_IM_MODULE=fcitx
-export XMODIFIERS=@im=fcitx
-hd() {
-    hermes desktop "$@"
+set_terminal_title() {
+    local dir_name=${PWD##*/}
+    printf '\033]2;%s\033\\' "${myTitle:-${dir_name:-/}}"
 }
 
+extract() {
+    local file=${1:-}
+    [[ -f $file ]] || { printf "'%s' is not a valid file\n" "$file" >&2; return 1; }
+    case $file in -*) file=./$file ;; esac
+    case $file in
+        *.tar.bz2|*.tbz2) tar xjf "$file" ;;
+        *.tar.gz|*.tgz)   tar xzf "$file" ;;
+        *.bz2) bunzip2 "$file" ;;  *.rar) unrar x "$file" ;;
+        *.gz)  gunzip "$file" ;;   *.tar) tar xf "$file" ;;
+        *.zip) unzip "$file" ;;    *.Z) uncompress "$file" ;;
+        *.7z)  7z x "$file" ;;
+        *) printf "'%s' cannot be extracted via extract()\n" "$file" >&2; return 1 ;;
+    esac
+}
+a() { gcloud config configurations activate "${1:-default}"; }
+weather() { curl -- "https://wttr.in/${1:-}"; }
+mpvl() { mpv --shuffle --volume=80 --geometry=600 "--playlist=${1:-$HOME/pl.txt}"; }
 
-# Added by cua-driver-rs installer — see https://github.com/trycua/cua
-export PATH="${HOME}/.local/bin:$PATH"
+# pw [長度] [n|nosym]。用系統亂數，複製時不帶換行。
+pw() {
+    local password
+    password=$(python3 - "${1:-20}" "${2:-}" <<'PY'
+import secrets
+import string
+import sys
 
-[ -f $HOME/.myshellrc ] && source $HOME/.myshellrc
+groups = [string.ascii_uppercase, string.ascii_lowercase, string.digits]
+if not sys.argv[2].startswith("n"):
+    groups.append("_!@#$%^&*()+=-")
+if not sys.argv[1].isascii() or not sys.argv[1].isdigit() or int(sys.argv[1]) < len(groups):
+    sys.exit(f"length 至少要 {len(groups)}")
+chars = [secrets.choice(group) for group in groups]
+pool = "".join(groups)
+chars.extend(secrets.choice(pool) for _ in range(int(sys.argv[1]) - len(groups)))
+secrets.SystemRandom().shuffle(chars)
+print("".join(chars))
+PY
+    ) || return
+    printf '%s\n' "$password"
+    if alias c >/dev/null 2>&1; then printf '%s' "$password" | c; fi
+}
 
-# ============================================
-# 4. ble.sh attach(必須在最後)
-# ============================================
-if [[ ${BLE_VERSION-} ]]; then
-    if [[ -n ${ORCA_TERMINAL_HANDLE-} ]] && declare -F ble/base/install-prompt-attach >/dev/null; then
-        ble/base/install-prompt-attach
+# k 必須 source，才能把 myContext 和 myTitle 帶回目前的 shell。
+k() {
+    # 舊版 k 用 SHELL 辨認陣列起算位置；僅在這次呼叫提供實際的 shell。
+    local SHELL=${BASH:-/bin/bash} arrayOffSet=0
+    [[ -n ${ZSH_VERSION-} ]] && SHELL=${commands[zsh]:-/bin/zsh}
+    . k "$@"
+}
+kt() {
+    printf '%s\n' "$myContext"
+    kubetail "$@" -k pod -t "$myContext"
+}
+kta() {
+    printf '%s\n' "$myContext"
+    kubetail -k pod -t "$myContext" -s 5m "$@" | grep --color=always -i -E 'error|excep'
+}
+st() {
+    printf '%s\n' "${myContext:-}"
+    [[ -n ${myContext:-} ]] || { printf '%s\n' 'Need k8s Context' >&2; return 1; }
+    sleep 1
+    stern -s 5m --tail 1000 --context "$myContext" --max-log-requests 999 --only-log-lines \
+        -H error -H excep --timestamps=short --exclude-container istio-proxy --exclude-container istio-init "$@"
+}
+sta() {
+    stern . -s 5m --tail 300 --context "$myContext" --max-log-requests 999 --only-log-lines \
+        -H error -H excep --timestamps=short -i error -i excep "$@"
+}
+zoo() {
+    podman run --rm -d -p 9000:9000 -v /etc/resolv.conf:/etc/resolv.conf -e HTTP_PORT=9000 \
+        --name zoonavigator elkozmon/zoonavigator:latest || return
+    sleep 3
+    if [[ $_rc_os == Darwin ]]; then open http://127.0.0.1:9000
+    elif command -v google-chrome-stable >/dev/null 2>&1; then google-chrome-stable http://127.0.0.1:9000
+    else xdg-open http://127.0.0.1:9000
+    fi
+}
+
+# d 加參數時從目錄堆疊挑一筆收藏；不加參數時從堆疊與收藏中選擇。
+d() {
+    local list="$HOME/work-yile/txt_tmp/dirs_list.txt" entries choice selected
+    if (( $# )); then
+        dirs -v
+        IFS= read -r choice || return 1
+        case $choice in ''|*[!0-9]*) return 1 ;; esac
+        selected=$(dirs -p -l | awk -v n="$choice" 'NR == n+1 {print; exit}')
+        [[ -n $selected ]] || return 1
+        mkdir -p "${list%/*}" && printf '%s\n' "$selected" >> "$list"
     else
-        ble-attach
+        entries=$( { dirs -p -l; if [[ -r $list ]]; then command cat "$list"; fi; } | sort -u)
+        printf '%s\n' "$entries" | awk '{printf "[%d] %s\n", NR, $0}'
+        IFS= read -r choice || return 1
+        case $choice in ''|*[!0-9]*) return 1 ;; esac
+        selected=$(printf '%s\n' "$entries" | awk -v n="$choice" 'NR == n+0 {print; exit}')
+        case $selected in '~') selected=$HOME ;; '~/'*) selected="$HOME/${selected#*/}" ;; esac
+        [[ -n $selected ]] && cd -- "$selected"
+    fi
+}
+unalias d2 2>/dev/null
+d2() {
+    local choice
+    dirs -v
+    IFS= read -r choice || return 1
+    case $choice in ''|*[!0-9]*) return 1 ;; esac
+    pushd "+$choice" >/dev/null
+}
+
+# ding 10m '泡麵好了' 或 ding 14:08 '開會'。
+ding() {
+    local input=${1:-} msg=${2:-時間到！} delay hh mm ss hour minute action
+    if [[ $_rc_os == Darwin ]]; then
+        action='osascript - "$DING_MESSAGE" <<\APPLESCRIPT
+on run argv
+    display notification (item 1 of argv) with title "鬧鐘" sound name "Glass"
+end run
+APPLESCRIPT'
+    else
+        action='notify-send -u critical -t 0 -i alarm -- "鬧鐘" "$DING_MESSAGE"
+sound=/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga
+if [ -r "$sound" ] && command -v paplay >/dev/null 2>&1; then paplay "$sound"; fi'
+    fi
+    if [[ $input =~ ^[0-9]+[smh]$ ]]; then
+        delay=$((10#${input%?}))
+        case $input in *m) delay=$((delay * 60)) ;; *h) delay=$((delay * 3600)) ;; esac
+    elif [[ $input =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
+        hour=$((10#${input%:*})); minute=$((10#${input#*:}))
+        (( hour < 24 && minute < 60 )) || { printf '時間超出範圍\n' >&2; return 1; }
+        if [[ $_rc_os == Linux ]] && command -v at >/dev/null 2>&1; then
+            printf '%s\n' "$action" | DING_MESSAGE="$msg" at "$input" || return
+            printf '已設定定時鬧鐘：%s\n' "$input"
+            return
+        fi
+        IFS=: read -r hh mm ss <<< "$(date +%H:%M:%S)"
+        delay=$(((hour - 10#$hh) * 3600 + (minute - 10#$mm) * 60 - 10#$ss))
+        (( delay >= 0 )) || delay=$((delay + 86400))
+    else
+        printf "用法：ding 10m '泡麵好了' 或 ding 14:08 '開會'\n" >&2
+        return 1
+    fi
+    (sleep "$delay" && DING_MESSAGE="$msg" sh -c "$action") &
+    printf '已設定鬧鐘：%s\n' "$input"
+}
+
+ct() {
+    while true; do
+        curl -o /dev/null -s -w '%{time_total}\n' -- "$1" | LC_ALL=C awk '{printf "%.3fms\n", $1 * 1000}'
+        sleep 1
+    done
+}
+ct2() {
+    local url=$1
+    if [[ -n ${2:-} ]]; then set -- --resolve "$2"; else set --; fi
+    while true; do
+        curl -o /dev/null -s -w 'DNS Resolve: %{time_namelookup}\nClient -> Server(TCP Established): %{time_connect}\nSSL Handshake Done: %{time_appconnect}\nRedirect Time: %{time_redirect}\nWait: %{time_pretransfer}\nServer Respon(TTFB): %{time_starttransfer}\nTotal time: %{time_total}\n\nSpeed: %{speed_download}\n' "$@" -- "$url"
+        printf '%s\n' '========================'
+        sleep 1
+    done
+}
+ct3() {
+    curl -s -o /dev/null -w 'DNS 解析: %{time_namelookup}s\n建立連線: %{time_connect}s\nTLS 握手: %{time_appconnect}s\n開始傳輸: %{time_starttransfer}s\n---\n總時間: %{time_total}s\n' -- "$1"
+}
+
+# 優先沿用可用的 SSH agent（含 macOS launchd 與 SSH agent forwarding）。
+# 無可用 agent 時，同帳號共用固定 socket，並在鎖內再次確認。
+_rc_agent_ok() {
+    [[ -S $1 ]] || return 1
+    SSH_AUTH_SOCK="$1" ssh-add -l >/dev/null 2>&1 && return 0
+    [[ $? == 1 ]]
+}
+_rc_use_ssh_agent() {
+    local agent_dir="$HOME/.ssh/agent" sock="$HOME/.ssh/agent/agent.sock" system_sock
+    command -v ssh-add >/dev/null 2>&1 || return 0
+    _rc_agent_ok "${SSH_AUTH_SOCK:-}" && return 0
+    if [[ $_rc_os == Darwin ]] && command -v launchctl >/dev/null 2>&1; then
+        system_sock=$(launchctl getenv SSH_AUTH_SOCK 2>/dev/null)
+        if _rc_agent_ok "$system_sock"; then
+            export SSH_AUTH_SOCK="$system_sock"
+            unset SSH_AGENT_PID
+            return 0
+        fi
+    fi
+    if ! _rc_agent_ok "$sock"; then
+        command -v ssh-agent >/dev/null 2>&1 || return 0
+        (
+            umask 077
+            mkdir -p "$agent_dir" && chmod 700 "$agent_dir" || exit 1
+            exec 9>"$agent_dir/agent.lock" || exit 1
+            if command -v flock >/dev/null 2>&1; then
+                flock -x 9 || exit 1
+            elif command -v perl >/dev/null 2>&1; then
+                perl -e 'flock(STDIN, 2) or exit 1' <&9 || exit 1
+            else
+                exit 1
+            fi
+            _rc_agent_ok "$sock" && exit 0
+            if [[ -S $sock ]]; then command rm -f -- "$sock" || exit 1; fi
+            ssh-agent -a "$sock" -s 9>&- >/dev/null
+        ) || return 1
+    fi
+    export SSH_AUTH_SOCK="$sock"
+    unset SSH_AGENT_PID
+}
+_rc_use_ssh_agent
+unset -f _rc_agent_ok _rc_use_ssh_agent _rc_prepend_path
+
+# 各 shell 的 prompt、補全和快捷鍵各安裝一次；重讀設定仍會更新 alias 和函式。
+if [[ -z ${_rc_hooks_ready-} ]]; then
+    if [[ $_rc_shell == bash ]]; then
+        export HISTSIZE=10000 HISTFILESIZE=50000 HISTCONTROL=ignoreboth
+        unset PROMPT_COMMAND
+        PROMPT_COMMAND=set_terminal_title
+    else
+        if ! typeset -f compdef >/dev/null; then autoload -Uz compinit && compinit -i; fi
+        autoload -Uz add-zsh-hook
+        add-zsh-hook precmd set_terminal_title
+    fi
+    [[ -r $_rc_sdk/completion.$_rc_shell.inc ]] && . "$_rc_sdk/completion.$_rc_shell.inc"
+    if command -v zoxide >/dev/null 2>&1; then eval "$(zoxide init "$_rc_shell")"; fi
+    if command -v fzf >/dev/null 2>&1; then
+        if _rc_init=$(fzf "--$_rc_shell" 2>/dev/null); then
+            eval "$_rc_init"
+        else
+            for _rc_dir in "$HOME/.fzf/shell" "${HOMEBREW_PREFIX:-/usr/local}/opt/fzf/shell" \
+                    /usr/share/fzf /usr/share/fzf/shell /usr/share/doc/fzf/examples; do
+                [[ -r $_rc_dir/key-bindings.$_rc_shell ]] || continue
+                [[ -r $_rc_dir/completion.$_rc_shell ]] && . "$_rc_dir/completion.$_rc_shell"
+                . "$_rc_dir/key-bindings.$_rc_shell"
+                break
+            done
+        fi
+    fi
+    if command -v atuin >/dev/null 2>&1; then eval "$(atuin init "$_rc_shell" --disable-up-arrow)"; fi
+    if command -v starship >/dev/null 2>&1; then eval "$(starship init "$_rc_shell")"; fi
+fi
+
+[[ -r $HOME/.myshellrc ]] && . "$HOME/.myshellrc"
+unset _rc_brew _rc_prefixes _rc_dir _rc_ble _rc_formula _rc_sdk _rc_bat _rc_fd _rc_init _rc_shell
+if [[ -z ${_rc_hooks_ready-} ]]; then
+    _rc_hooks_ready=1
+    if [[ -n ${BASH_VERSION-} && -z ${ZSH_VERSION-} && -n ${BLE_VERSION-} ]]; then
+        if [[ -n ${ORCA_TERMINAL_HANDLE-} ]] && declare -F ble/base/install-prompt-attach >/dev/null; then
+            ble/base/install-prompt-attach
+        elif declare -F ble-attach >/dev/null; then
+            ble-attach
+        fi
     fi
 fi
-. "$HOME/.cargo/env"
