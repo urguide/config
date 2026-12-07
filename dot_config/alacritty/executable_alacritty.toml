@@ -94,6 +94,12 @@ mods = "Command"
 action = "ToggleMaximized"
 key = "F12"
 
+[[keyboard.bindings]]
+action = "SearchForward"
+key = "F"
+mode = "~Search"
+mods = "Control|Shift"
+
 [selection]
 save_to_clipboard = true
 semantic_escape_chars = ",│`|:\"' ()[]{}<>\t"
