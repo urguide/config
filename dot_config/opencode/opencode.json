@@ -32,6 +32,9 @@
         "ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw": {
           "name": "Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw"
         },
+        "Qwen3.8-Flash-Next-oQ8e-mtp": {
+          "name": "Qwen3.8-Flash-Next-oQ8e-mtp"
+        },
         "Jundot/Qwen3.8-Flash-Next-oQ4e-mtp": {
           "name": "Qwen3.8-Flash-Next-oQ4e-mtp"
         },
