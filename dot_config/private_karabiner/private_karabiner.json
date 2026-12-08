@@ -1662,7 +1662,6 @@
                                 ],
                                 "to_if_alone": [
                                     {
-                                        "hold_down_milliseconds": 50,
                                         "key_code": "spacebar",
                                         "modifiers": ["left_control"]
                                     }
