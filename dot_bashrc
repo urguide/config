@@ -452,6 +452,9 @@ if [[ -z ${_rc_hooks_ready-} ]]; then
         PROMPT_COMMAND=set_terminal_title
     else
         if ! typeset -f compdef >/dev/null; then autoload -Uz compinit && compinit -i; fi
+        if [[ -r ${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+            . "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+        fi
         autoload -Uz add-zsh-hook
         add-zsh-hook precmd set_terminal_title
     fi
