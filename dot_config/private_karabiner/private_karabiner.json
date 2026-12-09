@@ -1871,8 +1871,8 @@
                         "product_id": 50495,
                         "vendor_id": 1133
                     },
-                    "ignore": true,
-                    "mouse_flip_vertical_wheel": true
+                    "ignore": false,
+                    "mouse_flip_vertical_wheel": false
                 }
             ],
             "name": "windows-mode",
