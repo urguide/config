@@ -587,6 +587,7 @@
                                             "^co\\.zeit\\.hyperterm$",
                                             "^co\\.zeit\\.hyper$",
                                             "^io\\.alacritty$",
+                                            "^org\\.alacritty$",
                                             "^net\\.kovidgoyal\\.kitty$"
                                         ],
                                         "file_paths": ["/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine64-preloader", "/Applications/Wine Devel.app/Contents/Resources/wine/bin/wine64-preloader"],
