@@ -29,6 +29,9 @@
         "ddalcu/DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw": {
           "name": "DeepSeek-V4.1-Flash-1017-MLX-Serve-iQ-MLX-3.0bpw"
         },
+        "Jundot/DeepSeek-V4.1-Flash-1214-oQ2.5h-ngram-mtp": {
+          "name": "DeepSeek-V4.1-Flash-1214-oQ2.5h-ngram-mtp"
+        },
         "ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw": {
           "name": "Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw"
         },
