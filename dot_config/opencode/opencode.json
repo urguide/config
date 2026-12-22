@@ -23,6 +23,16 @@
         "baseURL": "http://10.1.1.10:8000/v1"
       },
       "models": {
+        "local-256k": {
+          "name": "Local LLM 256K (oMLX)",
+          "capabilities": { "tools": true },
+          "limit": { "context": 262144 }
+        },
+        "local-1m": {
+          "name": "Local LLM 1M (oMLX)",
+          "capabilities": { "tools": true },
+          "limit": { "context": 1048576 }
+        },
         "Hy4-flash-MLX-8bit-MTP": {
           "name": "Hy4-flash-MLX-8bit-MTP"
         },
