@@ -21,6 +21,41 @@
                 },
                 "rules": [
                     {
+                        "description": "Roon: Ctrl+Shift+E Play/Pause, Ctrl+Shift+R Next",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "key_code": "e",
+                                    "modifiers": {
+                                        "mandatory": ["control", "shift"],
+                                        "optional": ["caps_lock"]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "if /opt/homebrew/bin/centipede now-playing | /usr/bin/grep -Eq '\"state\":[ ]*\"playing\"'; then /opt/homebrew/bin/centipede pause; else /opt/homebrew/bin/centipede resume; fi"
+                                    }
+                                ],
+                                "type": "basic"
+                            },
+                            {
+                                "from": {
+                                    "key_code": "r",
+                                    "modifiers": {
+                                        "mandatory": ["control", "shift"],
+                                        "optional": ["caps_lock"]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/opt/homebrew/bin/centipede next"
+                                    }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Cmd+2 => Ctrl+pagedown (Next Page)",
                         "manipulators": [
                             {
